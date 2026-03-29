@@ -1,0 +1,82 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: 'Inter', sans-serif;
+  --font-display: 'Space Grotesk', sans-serif;
+
+  --color-background: #121212;
+  --color-foreground: #FFFFFF;
+  
+  --color-sidebar: #000000;
+  --color-sidebar-foreground: #B3B3B3;
+  --color-sidebar-hover: #1A1A1A;
+  
+  --color-card: #181818;
+  --color-card-hover: #282828;
+  
+  --color-primary: #1DB954;
+  --color-primary-hover: #1ED760;
+  --color-primary-foreground: #000000;
+  
+  --color-muted: #2A2A2A;
+  --color-muted-foreground: #A7A7A7;
+  
+  --color-border: #282828;
+  --color-input: #3E3E3E;
+  --color-ring: #1DB954;
+
+  --color-destructive: #E22134;
+  --color-destructive-foreground: #FFFFFF;
+
+  --animate-fade-in: fadeIn 0.5s ease-out;
+  --animate-slide-up: slideUp 0.4s ease-out;
+  --animate-pulse-slow: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@layer base {
+  body {
+    @apply bg-background text-foreground font-sans antialiased selection:bg-primary/30 selection:text-primary-hover;
+    /* Force dark scrollbars where supported */
+    color-scheme: dark;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    @apply tracking-tight;
+  }
+
+  /* Custom Scrollbar for a premium feel */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-border rounded-full;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground;
+  }
+}
+
+@layer utilities {
+  .glass-panel {
+    @apply bg-card/80 backdrop-blur-xl border border-white/5 shadow-2xl;
+  }
+  .text-glow {
+    text-shadow: 0 0 20px rgba(29, 185, 84, 0.5);
+  }
+}

@@ -1,96 +1,127 @@
-# Workspace
+# FinanceAI — Full-Stack SaaS
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+AI-powered financial document analysis SaaS. Users upload receipts/PDFs, chat with an AI assistant that analyzes their spending, and can upgrade to Premium via Razorpay payments.
 
 ## Stack
 
-- **Monorepo tool**: pnpm workspaces
-- **Node.js version**: 24
+- **Monorepo**: pnpm workspaces
+- **Node.js**: v24
 - **Package manager**: pnpm
-- **TypeScript version**: 5.9
+- **TypeScript**: 5.9
 - **API framework**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM
-- **Validation**: Zod (`zod/v4`), `drizzle-zod`
-- **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+- **Database**: PostgreSQL + Drizzle ORM (Replit built-in)
+- **Validation**: Zod
+- **API codegen**: Orval (OpenAPI → React Query hooks + Zod schemas)
+- **Build**: esbuild (ESM bundle)
+- **Frontend**: React 19 + Vite + Tailwind CSS v4 + Framer Motion
+- **AI**: Groq API (llama3-8b-8192 + vision for OCR)
+- **Auth**: JWT (jsonwebtoken + bcryptjs)
+- **Payments**: Razorpay (test mode)
 
 ## Structure
 
 ```text
-artifacts-monorepo/
-├── artifacts/              # Deployable applications
-│   └── api-server/         # Express API server
-├── lib/                    # Shared libraries
+├── artifacts/
+│   ├── api-server/         # Express API server
+│   │   ├── src/lib/        # env.ts, ai.ts, logger.ts
+│   │   ├── src/middlewares/ # auth.ts, rateLimit.ts
+│   │   └── src/routes/     # auth, chats, messages, uploads, payments
+│   └── web-app/            # React Vite frontend (served at /)
+├── lib/
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
-│   ├── api-zod/            # Generated Zod schemas from OpenAPI
-│   └── db/                 # Drizzle ORM schema + DB connection
-├── scripts/                # Utility scripts (single workspace package)
-│   └── src/                # Individual .ts scripts, run via `pnpm --filter @workspace/scripts run <script>`
-├── pnpm-workspace.yaml     # pnpm workspace (artifacts/*, lib/*, lib/integrations/*, scripts)
-├── tsconfig.base.json      # Shared TS options (composite, bundler resolution, es2022)
-├── tsconfig.json           # Root TS project references
-└── package.json            # Root package with hoisted devDeps
+│   ├── api-zod/            # Generated Zod schemas
+│   └── db/src/schema/      # Drizzle tables: users, chats, messages, uploads, payments
+└── scripts/
 ```
 
-## TypeScript & Composite Projects
+## Database Schema
 
-Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references. This means:
+- **users** — id, email, passwordHash, isPremium, createdAt
+- **chats** — id, userId, title, createdAt
+- **messages** — id, chatId, role (user|assistant), content, createdAt
+- **uploads** — id, userId, fileUrl, extractedText, createdAt
+- **payments** — id, userId, razorpayPaymentId, status, createdAt
 
-- **Always typecheck from the root** — run `pnpm run typecheck` (which runs `tsc --build --emitDeclarationOnly`). This builds the full dependency graph so that cross-package imports resolve correctly. Running `tsc` inside a single package will fail if its dependencies haven't been built yet.
-- **`emitDeclarationOnly`** — we only emit `.d.ts` files during typecheck; actual JS bundling is handled by esbuild/tsx/vite...etc, not `tsc`.
-- **Project references** — when package A depends on package B, A's `tsconfig.json` must list B in its `references` array. `tsc --build` uses this to determine build order and skip up-to-date packages.
+## API Endpoints
 
-## Root Scripts
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| GET | /api/healthz | No | Health check |
+| POST | /api/auth/register | No | Register user |
+| POST | /api/auth/login | No | Login |
+| GET | /api/auth/me | JWT | Current user |
+| GET | /api/chats | JWT | List chats |
+| POST | /api/chats | JWT | Create chat |
+| DELETE | /api/chats/:id | JWT | Delete chat |
+| GET | /api/chats/:id/messages | JWT | Get messages |
+| POST | /api/chats/:id/messages | JWT | Send message + AI response |
+| POST | /api/uploads | JWT + Premium | Upload file (OCR + AI) |
+| POST | /api/payments/order | JWT | Create Razorpay order |
+| POST | /api/payments/verify | JWT | Verify payment |
 
-- `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages that define it
-- `pnpm run typecheck` — runs `tsc --build --emitDeclarationOnly` using project references
+## AI Response Schema (strict)
 
-## Packages
+```json
+{
+  "summary": "string",
+  "categories": [{ "name": "string", "amount": number }],
+  "total_spent": number,
+  "insights": ["string"],
+  "confidence": number
+}
+```
 
-### `artifacts/api-server` (`@workspace/api-server`)
+AI calls Groq with retry up to 3 times. Validated with Zod before returning to client.
 
-Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
+## Environment Variables
 
-- Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
-- `pnpm --filter @workspace/api-server run dev` — run the dev server
-- `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
-- Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
+### Backend (artifacts/api-server/.env.example)
+```
+DATABASE_URL=your_neon_database_url
+JWT_SECRET=your_jwt_secret
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=llama3-8b-8192
+RAZORPAY_KEY_ID=your_key
+RAZORPAY_KEY_SECRET=your_secret
+```
 
-### `lib/db` (`@workspace/db`)
+### Frontend (artifacts/web-app/.env.example)
+```
+VITE_API_BASE_URL=http://localhost:5000
+VITE_RAZORPAY_KEY=your_key
+```
 
-Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
+## Key Features
 
-- `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
-- `src/schema/index.ts` — barrel re-export of all models
-- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas (no models definitions exist right now)
-- `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
-- Exports: `.` (pool, db, schema), `./schema` (schema only)
+- JWT auth with localStorage token; axios interceptor for auto-attach + auto-logout on 401
+- `/api/auth/me` called on app load for session restore
+- Chat sessions with per-message AI analysis stored in DB
+- File upload: multer memoryStorage, 5MB limit, PDF/JPEG/PNG only
+- OCR via Groq vision model; PDF text extraction fallback
+- Razorpay order creation + HMAC signature verification
+- Premium check before file uploads (403 if not premium)
+- Idempotent payment: duplicate razorpayPaymentId rejected
+- Rate limiting: 100 req/15min general, 20 auth req/15min, 20 uploads/hour
+- Streaming UX: typing indicator + typewriter effect for AI responses
+- Skeleton loading, toast notifications, drag-and-drop upload
+- Premium lock blur overlay for non-premium users
 
-Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
+## Commands
 
-### `lib/api-spec` (`@workspace/api-spec`)
+```bash
+# Run full dev stack
+pnpm --filter @workspace/api-server run dev
+pnpm --filter @workspace/web-app run dev
 
-Owns the OpenAPI 3.1 spec (`openapi.yaml`) and the Orval config (`orval.config.ts`). Running codegen produces output into two sibling packages:
+# Push DB schema
+pnpm --filter @workspace/db run push
 
-1. `lib/api-client-react/src/generated/` — React Query hooks + fetch client
-2. `lib/api-zod/src/generated/` — Zod schemas
+# Regenerate API client from OpenAPI spec
+pnpm --filter @workspace/api-spec run codegen
 
-Run codegen: `pnpm --filter @workspace/api-spec run codegen`
-
-### `lib/api-zod` (`@workspace/api-zod`)
-
-Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used by `api-server` for response validation.
-
-### `lib/api-client-react` (`@workspace/api-client-react`)
-
-Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
-
-### `scripts` (`@workspace/scripts`)
-
-Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+# Build API server
+pnpm --filter @workspace/api-server run build
+```

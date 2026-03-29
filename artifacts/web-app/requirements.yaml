@@ -1,0 +1,16 @@
+packages:
+  "framer-motion": "For fluid UI animations, splash screen, and streaming text effects"
+  "recharts": "To visualize the AI analysis categories in a beautiful chart"
+  "react-dropzone": "For the drag-and-drop receipt and document upload feature"
+  "clsx": "For constructing conditional class names"
+  "tailwind-merge": "For merging tailwind classes safely"
+images:
+  - path: "artifacts/web-app/public/images/logo.png"
+    description: "A minimal, modern geometric logo icon for a financial AI app, bright green accent on a dark background, highly polished."
+    aspect_ratio: "1:1"
+  - path: "artifacts/web-app/public/images/auth-bg.png"
+    description: "Abstract dark background with subtle deep green gradient meshes and soft light leaks, premium Spotify-like aesthetic."
+    aspect_ratio: "16:9"
+notes:
+  - App uses a global fetch interceptor to attach JWT from localStorage
+  - Razorpay SDK is loaded dynamically via script tag
