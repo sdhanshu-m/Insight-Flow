@@ -11,7 +11,13 @@ import { authRateLimit } from "../middlewares/rateLimit.js";
 
 const router = Router();
 
-const AuthSchema = z.object({
+const RegisterSchema = z.object({
+  name: z.string().min(1, "Name is required").max(100, "Name is too long"),
+  email: z.string().email("Invalid email address"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+});
+
+const LoginSchema = z.object({
   email: z.string().email("Invalid email address"),
   password: z.string().min(6, "Password must be at least 6 characters"),
 });
@@ -20,15 +26,25 @@ function signToken(userId: string): string {
   return jwt.sign({ userId }, env.JWT_SECRET, { expiresIn: "7d" });
 }
 
+function formatUser(user: typeof usersTable.$inferSelect) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    isPremium: user.isPremium,
+    createdAt: user.createdAt,
+  };
+}
+
 router.post("/register", authRateLimit, async (req, res) => {
   try {
-    const parsed = AuthSchema.safeParse(req.body);
+    const parsed = RegisterSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ success: false, error: parsed.error.errors[0]?.message ?? "Invalid input" });
       return;
     }
 
-    const { email, password } = parsed.data;
+    const { name, email, password } = parsed.data;
 
     const existing = await db.select().from(usersTable).where(eq(usersTable.email, email)).limit(1);
     if (existing.length > 0) {
@@ -39,7 +55,7 @@ router.post("/register", authRateLimit, async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 12);
     const [user] = await db
       .insert(usersTable)
-      .values({ email, passwordHash })
+      .values({ name, email, passwordHash })
       .returning();
 
     if (!user) {
@@ -48,19 +64,7 @@ router.post("/register", authRateLimit, async (req, res) => {
     }
 
     const token = signToken(user.id);
-
-    res.json({
-      success: true,
-      data: {
-        token,
-        user: {
-          id: user.id,
-          email: user.email,
-          isPremium: user.isPremium,
-          createdAt: user.createdAt,
-        },
-      },
-    });
+    res.json({ success: true, data: { token, user: formatUser(user) } });
   } catch (err) {
     req.log.error({ err }, "Registration failed");
     res.status(500).json({ success: false, error: "Internal server error" });
@@ -69,7 +73,7 @@ router.post("/register", authRateLimit, async (req, res) => {
 
 router.post("/login", authRateLimit, async (req, res) => {
   try {
-    const parsed = AuthSchema.safeParse(req.body);
+    const parsed = LoginSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ success: false, error: parsed.error.errors[0]?.message ?? "Invalid input" });
       return;
@@ -90,19 +94,7 @@ router.post("/login", authRateLimit, async (req, res) => {
     }
 
     const token = signToken(user.id);
-
-    res.json({
-      success: true,
-      data: {
-        token,
-        user: {
-          id: user.id,
-          email: user.email,
-          isPremium: user.isPremium,
-          createdAt: user.createdAt,
-        },
-      },
-    });
+    res.json({ success: true, data: { token, user: formatUser(user) } });
   } catch (err) {
     req.log.error({ err }, "Login failed");
     res.status(500).json({ success: false, error: "Internal server error" });
@@ -117,15 +109,7 @@ router.get("/me", requireAuth, async (req: AuthenticatedRequest, res) => {
       return;
     }
 
-    res.json({
-      success: true,
-      data: {
-        id: user.id,
-        email: user.email,
-        isPremium: user.isPremium,
-        createdAt: user.createdAt,
-      },
-    });
+    res.json({ success: true, data: formatUser(user) });
   } catch (err) {
     req.log.error({ err }, "Get me failed");
     res.status(500).json({ success: false, error: "Internal server error" });

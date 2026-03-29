@@ -22,6 +22,7 @@ export * from "./messageRole";
 export * from "./messagesResponse";
 export * from "./orderResponse";
 export * from "./orderResponseData";
+export * from "./registerRequest";
 export * from "./sendMessageRequest";
 export * from "./sendMessageResponse";
 export * from "./sendMessageResponseData";

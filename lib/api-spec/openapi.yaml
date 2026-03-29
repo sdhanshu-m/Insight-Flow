@@ -43,7 +43,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AuthRequest"
+              $ref: "#/components/schemas/RegisterRequest"
       responses:
         "200":
           description: Registration successful
@@ -377,6 +377,23 @@ components:
         - email
         - password
 
+    RegisterRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+      required:
+        - name
+        - email
+        - password
+
     AuthResponse:
       type: object
       properties:
@@ -410,6 +427,9 @@ components:
       properties:
         id:
           type: string
+        name:
+          type: string
+          nullable: true
         email:
           type: string
         isPremium:

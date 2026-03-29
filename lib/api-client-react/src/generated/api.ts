@@ -26,6 +26,7 @@ import type {
   HealthStatus,
   MessagesResponse,
   OrderResponse,
+  RegisterRequest,
   SendMessageRequest,
   SendMessageResponse,
   SuccessResponse,
@@ -127,14 +128,14 @@ export const getRegisterUrl = () => {
 };
 
 export const register = async (
-  authRequest: AuthRequest,
+  registerRequest: RegisterRequest,
   options?: RequestInit,
 ): Promise<AuthResponse> => {
   return customFetch<AuthResponse>(getRegisterUrl(), {
     ...options,
     method: "POST",
     headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(authRequest),
+    body: JSON.stringify(registerRequest),
   });
 };
 
@@ -145,14 +146,14 @@ export const getRegisterMutationOptions = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof register>>,
     TError,
-    { data: BodyType<AuthRequest> },
+    { data: BodyType<RegisterRequest> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationOptions<
   Awaited<ReturnType<typeof register>>,
   TError,
-  { data: BodyType<AuthRequest> },
+  { data: BodyType<RegisterRequest> },
   TContext
 > => {
   const mutationKey = ["register"];
@@ -166,7 +167,7 @@ export const getRegisterMutationOptions = <
 
   const mutationFn: MutationFunction<
     Awaited<ReturnType<typeof register>>,
-    { data: BodyType<AuthRequest> }
+    { data: BodyType<RegisterRequest> }
   > = (props) => {
     const { data } = props ?? {};
 
@@ -179,7 +180,7 @@ export const getRegisterMutationOptions = <
 export type RegisterMutationResult = NonNullable<
   Awaited<ReturnType<typeof register>>
 >;
-export type RegisterMutationBody = BodyType<AuthRequest>;
+export type RegisterMutationBody = BodyType<RegisterRequest>;
 export type RegisterMutationError = ErrorType<ErrorResponse>;
 
 /**
@@ -192,14 +193,14 @@ export const useRegister = <
   mutation?: UseMutationOptions<
     Awaited<ReturnType<typeof register>>,
     TError,
-    { data: BodyType<AuthRequest> },
+    { data: BodyType<RegisterRequest> },
     TContext
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseMutationResult<
   Awaited<ReturnType<typeof register>>,
   TError,
-  { data: BodyType<AuthRequest> },
+  { data: BodyType<RegisterRequest> },
   TContext
 > => {
   return useMutation(getRegisterMutationOptions(options));

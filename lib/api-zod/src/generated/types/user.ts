@@ -8,6 +8,7 @@
 
 export interface User {
   id: string;
+  name?: string | null;
   email: string;
   isPremium: boolean;
   createdAt: Date;

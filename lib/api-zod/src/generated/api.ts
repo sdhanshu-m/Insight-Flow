@@ -17,9 +17,11 @@ export const HealthCheckResponse = zod.object({
 /**
  * @summary Register a new user
  */
+
 export const registerBodyPasswordMin = 6;
 
 export const RegisterBody = zod.object({
+  name: zod.string().min(1),
   email: zod.string().email(),
   password: zod.string().min(registerBodyPasswordMin),
 });
@@ -31,6 +33,7 @@ export const RegisterResponse = zod.object({
       token: zod.string(),
       user: zod.object({
         id: zod.string(),
+        name: zod.string().nullish(),
         email: zod.string(),
         isPremium: zod.boolean(),
         createdAt: zod.coerce.date(),
@@ -56,6 +59,7 @@ export const LoginResponse = zod.object({
       token: zod.string(),
       user: zod.object({
         id: zod.string(),
+        name: zod.string().nullish(),
         email: zod.string(),
         isPremium: zod.boolean(),
         createdAt: zod.coerce.date(),
@@ -72,6 +76,7 @@ export const GetMeResponse = zod.object({
   data: zod
     .object({
       id: zod.string(),
+      name: zod.string().nullish(),
       email: zod.string(),
       isPremium: zod.boolean(),
       createdAt: zod.coerce.date(),

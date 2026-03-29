@@ -25,8 +25,17 @@ export interface AuthRequest {
   password: string;
 }
 
+export interface RegisterRequest {
+  /** @minLength 1 */
+  name: string;
+  email: string;
+  /** @minLength 6 */
+  password: string;
+}
+
 export interface User {
   id: string;
+  name?: string | null;
   email: string;
   isPremium: boolean;
   createdAt: string;
